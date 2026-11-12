@@ -38,7 +38,6 @@ import com.kingsrook.qqq.backend.core.model.metadata.permissions.MetaDataWithPer
 import com.kingsrook.qqq.backend.core.model.metadata.processes.QProcessMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 import com.kingsrook.qqq.backend.core.model.session.QSession;
-import com.kingsrook.qqq.backend.core.model.session.QSystemUserSession;
 
 
 /*******************************************************************************
@@ -47,8 +46,9 @@ import com.kingsrook.qqq.backend.core.model.session.QSystemUserSession;
  ** - writes to the editable config tables (connection operational fields, header
  **   rules, protection rules, bucket thresholds) need object_storage.admin;
  **   observed and history tables are never written through the UI or API (they
- **   change only through actions and the service, whose own writes run as the
- **   core system user and are let through);
+ **   change only through actions and the service, whose own writes carry
+ **   core's per-call permission bypass, see internal.Db; no session is let
+ **   through, the core system user included);
  ** - each process needs the permission registered for it (default admin).
  *******************************************************************************/
 public class ObjectStoragePermissionChecker implements CustomPermissionChecker
@@ -67,18 +67,12 @@ public class ObjectStoragePermissionChecker implements CustomPermissionChecker
       String needed = required(actionInput, metaData);
       if(needed == null)
       {
-         //////////////////////////////////////////////////////////////////////////////////////
-         // nobody writes these tables directly - but the service itself does, as the core   //
-         // system user (Db.asSystem). a host that enforces permissions inside the core      //
-         // actions asks this checker about that write too (asSystem starts a new context,   //
-         // so the write is an outermost action), and refusing it lost the operation log row //
-         // of every stored object. a system user session is built by server code only: no   //
-         // authentication module gives one to a request                                     //
-         //////////////////////////////////////////////////////////////////////////////////////
-         if(QContext.getQSession() instanceof QSystemUserSession)
-         {
-            return;
-         }
+         ////////////////////////////////////////////////////////////////////////////////////////
+         // nobody writes these tables directly, whatever the session: a person, the storage   //
+         // administrator and the core system user are all refused. the service's own writes   //
+         // (internal.Db) carry core's per-call permission bypass, so core does not ask about  //
+         // them; a write that reaches this point did not come from the service                //
+         ////////////////////////////////////////////////////////////////////////////////////////
          throw (new QPermissionDeniedException("This storage table changes only through storage actions."));
       }
       if(!has(needed))
