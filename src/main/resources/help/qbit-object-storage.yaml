@@ -889,10 +889,30 @@ entries:
   summary: Reserved for version history; no rows are populated yet.
 - key: widget:object_storage_object_objectId_object_storage_object_reference;slot:label
   summary: The records in your application that use this file. A file with none is orphaned and can usually be removed.
-- key: widget:objectStorageHome;slot:label
-  summary: 'The storage overview: buckets, data health, the last 20 changes, cache headers, 30-day usage trend and connections.'
+- key: widget:objectStorageSetup;slot:label
+  summary: Each configuration table, whether it is set up, and the next step.
+- key: widget:objectStorageBuckets;slot:label
+  summary: Every bucket with its role, connection, object count, size, last scan and versioning state.
   content: |
-    Each card links to the full list. **Data health** counts orphaned files (used by nothing) and missing ones (referenced but gone) for buckets that track references, and shows when they were last scanned. **Cache headers** shows how many indexed files match the header policy and how many have known headers. **Usage trend** needs at least two days of snapshots.
+    Open a bucket to browse its folders and objects. **Notes** lists what the server does not support (for example no versioning) and whether the bucket's settings have drifted from the qbit config.
+- key: widget:objectStorageHealth;slot:label
+  summary: Orphaned and missing files per bucket, for buckets that track references.
+  content: |
+    **Data health** counts orphaned files (used by nothing) and missing ones (referenced but gone) for buckets that track references, and shows when they were last scanned. Each count links to the matching list.
+- key: widget:objectStorageRecent;slot:label
+  summary: The last 20 storage writes.
+  content: |
+    Every write from the app, an action or a scheduled job. The link under the table opens the full operation log.
+- key: widget:objectStorageHeaders;slot:label
+  summary: How many indexed files match the header policy.
+  content: |
+    **Cache headers** shows how many indexed files match the header policy and how many have known headers.
+- key: widget:objectStorageUsage;slot:label
+  summary: Bucket size and file count over 30 days, from nightly snapshots.
+  content: |
+    **Usage trend** needs at least two days of snapshots.
+- key: widget:objectStorageConnections;slot:label
+  summary: Each connection's last test and result, with a note when it was never tested or the test is old.
 - key: possibleValueSource:object_storage_provider_type;slot:help
   summary: The kind of storage server a connection talks to.
   content: |
