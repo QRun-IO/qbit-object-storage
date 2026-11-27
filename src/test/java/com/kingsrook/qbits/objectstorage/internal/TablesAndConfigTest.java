@@ -171,7 +171,20 @@ class TablesAndConfigTest
          }
       }
       assertThat(instance.getApp("objectStorageAdmin").getChildren()).extracting(c -> c.getName()).containsExactlyInAnyOrderElementsOf(ObjectStorageTables.NAV_TABLES);
-      assertThat(instance.getApp("objectStorageAdmin").getWidgets()).containsExactly("objectStorageHome");
+      assertThat(instance.getApp("objectStorageAdmin").getWidgets()).containsExactlyElementsOf(com.kingsrook.qbits.objectstorage.app.StorageWidgets.HOME_WIDGETS);
+      assertThat(com.kingsrook.qbits.objectstorage.app.StorageWidgets.HOME_WIDGETS).allSatisfy(widget -> assertThat(instance.getWidget(widget).getType())
+         .as(widget + " is a typed table widget, not HTML").isEqualTo(com.kingsrook.qqq.backend.core.model.dashboard.widgets.WidgetType.TABLE.getType()));
+      assertThat(instance.getApp("objectStorageAdmin").getSections()).extracting(s -> s.getLabel()).containsExactly("Storage", "Activity", "Settings");
+      assertThat(instance.getApp("objectStorageAdmin").getSections().get(0).getTables())
+         .containsExactly(ObjectStorageTables.BUCKET, ObjectStorageTables.OBJECT, ObjectStorageTables.CONNECTION);
+      assertThat(instance.getApp("objectStorageAdmin").getSections().get(2).getTables())
+         .containsExactly(ObjectStorageTables.HEADER_RULE, ObjectStorageTables.PROTECTION_RULE);
+      assertThat(ObjectStorageTables.NAV_TABLES).doesNotContain(ObjectStorageTables.FOLDER);
+      assertThat(instance.getTables().values()).extracting(t -> t.getLabel()).as("labels are plural and do not repeat the app name")
+         .noneMatch(label -> label.startsWith("Storage "));
+      assertThat(instance.getTable(ObjectStorageTables.BUCKET).getLabel()).isEqualTo("Buckets");
+      assertThat(instance.getTable(ObjectStorageTables.OPERATION).getLabel()).isEqualTo("Operations");
+      assertThat(instance.getTable(ObjectStorageTables.PROTECTION_RULE).getLabel()).isEqualTo("Protection Rules");
       assertThat(instance.getProcesses().keySet()).allMatch(n -> n.startsWith("objectStorage") || n.matches("^object_storage_[a-z_]+[.]bulk[A-Za-z]+$"));
       assertThat(instance.getApp("objectStorageAdmin").getSections().stream().flatMap(s -> s.getProcesses() == null ? java.util.stream.Stream.empty() : s.getProcesses().stream()).toList())
          .as("processes are never in the nav").isEmpty();

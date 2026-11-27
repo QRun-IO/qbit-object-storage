@@ -38,34 +38,28 @@ import com.kingsrook.qqq.backend.core.actions.tables.QueryAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterCriteria;
+import com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterOrderBy;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QQueryFilter;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QueryInput;
+import com.kingsrook.qqq.backend.core.model.dashboard.widgets.TableData;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.utils.ValueUtils;
 
 
 /*******************************************************************************
- ** The Storage home: full-width sections, stacked, readable at every width with
- ** no inner horizontal scroll. It is the single place for storage data: every
- ** number comes from the bucket rows, the object index or the operation log,
- ** and every empty state says what is missing and why. Other apps link here;
- ** nothing is duplicated.
+ ** The Storage home: one typed table widget per section (setup, buckets, data
+ ** health, recent changes, cache headers, usage trend, connections). It is the
+ ** single place for storage data: every number comes from the bucket rows, the
+ ** object index or the operation log, and every empty state says what is
+ ** missing and why. Other apps link here; nothing is duplicated.
  *******************************************************************************/
 public final class StorageHome
 {
    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
-   private static final String WRAP   = "display:flex;flex-direction:column;gap:1.25rem;width:100%;";
-   private static final String CARD   = "border:1px solid rgba(127,127,127,.3);border-radius:8px;padding:1rem;min-width:0;overflow-wrap:anywhere;";
-   private static final String GRID   = "display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:.75rem;";
-   private static final String ITEM   = "border:1px solid rgba(127,127,127,.25);border-radius:6px;padding:.7rem .85rem;min-width:0;overflow-wrap:anywhere;";
-   private static final String PAIRS  = "display:grid;grid-template-columns:minmax(6.5rem,auto) minmax(0,1fr);gap:.2rem .75rem;margin:.5rem 0 0;font-size:.88rem;";
-   private static final String CHIP   = "display:inline-block;border:1px solid rgba(127,127,127,.45);border-radius:999px;padding:0 .5rem;margin:0 .25rem .25rem 0;font-size:.78rem;";
-   private static final String MUTED  = "opacity:.75;";
-   private static final String ROW    = "padding:.5rem 0;border-bottom:1px solid rgba(127,127,127,.2);min-width:0;overflow-wrap:anywhere;";
-   private static final String HEAD   = "display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;";
+   private static final String LINK = "color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.2em;";
 
-   /** Important capabilities whose absence or partial support is worth a chip. */
+   /** Important capabilities whose absence or partial support is worth a note. */
    private static final Map<String, String> CHIP_NAMES = Map.of("VERSIONING", "versioning", "LIFECYCLE", "lifecycle", "OBJECT_LOCK", "object lock",
       "OBJECT_TAGGING", "tagging", "PRESIGNED_POST", "presigned POST", "CONDITIONAL_WRITE", "conditional writes");
 
@@ -81,28 +75,23 @@ public final class StorageHome
 
 
    /*******************************************************************************
-    ** Render the whole home, reading the current user's view of the tables (so
+    ** Render one home widget, reading the current user's view of the tables (so
     ** per-bucket scoping applies). tablePathPrefix is the prefix of table and
     ** record links.
     *******************************************************************************/
-   public static String render(String tablePathPrefix, Instant now) throws QException
+   public static TableData render(String widgetName, String tablePathPrefix, Instant now) throws QException
    {
-      List<QRecord> connections = query(ObjectStorageTables.CONNECTION, new QQueryFilter().withOrderBy(new com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterOrderBy("name")));
-      List<QRecord> buckets     = query(ObjectStorageTables.BUCKET, new QQueryFilter().withOrderBy(new com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterOrderBy("alias")));
-      List<QRecord> caps        = query(ObjectStorageTables.BUCKET_CAPABILITY, new QQueryFilter());
-      List<QRecord> operations  = query(ObjectStorageTables.OPERATION, new QQueryFilter().withOrderBy(new com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterOrderBy("occurredAt", false)).withLimit(20));
-      List<QRecord> usage       = query(ObjectStorageTables.USAGE_DAILY, new QQueryFilter().withCriteria(new QFilterCriteria("snapshotDate", QCriteriaOperator.GREATER_THAN_OR_EQUALS,
-         LocalDate.ofInstant(now, ZoneOffset.UTC).minusDays(30))).withOrderBy(new com.kingsrook.qqq.backend.core.model.actions.tables.query.QFilterOrderBy("snapshotDate")));
-
-      StringBuilder html = new StringBuilder("<div class=\"object-storage-home\" style=\"" + WRAP + "\">");
-      setupSection(html, tablePathPrefix);
-      bucketsSection(html, buckets, connections, caps, tablePathPrefix);
-      healthSection(html, buckets, tablePathPrefix);
-      recentSection(html, operations, tablePathPrefix);
-      headersSection(html, buckets, tablePathPrefix);
-      usageSection(html, buckets, usage);
-      connectionsSection(html, connections, tablePathPrefix, now);
-      return (html.append("</div>").toString());
+      return (switch(widgetName)
+      {
+         case StorageWidgets.SETUP_WIDGET -> setup(tablePathPrefix);
+         case StorageWidgets.BUCKETS_WIDGET -> buckets(tablePathPrefix);
+         case StorageWidgets.HEALTH_WIDGET -> health(tablePathPrefix);
+         case StorageWidgets.RECENT_WIDGET -> recent(tablePathPrefix);
+         case StorageWidgets.HEADERS_WIDGET -> headers(tablePathPrefix);
+         case StorageWidgets.USAGE_WIDGET -> usage(now);
+         case StorageWidgets.CONNECTIONS_WIDGET -> connections(tablePathPrefix, now);
+         default -> throw (new QException("Unknown storage home widget: " + widgetName));
+      });
    }
 
 
@@ -118,50 +107,75 @@ public final class StorageHome
 
 
    /*******************************************************************************
-    ** 0. Setup: each configuration table, its state and the next step.
+    ** A table column; "html" cells carry links.
     *******************************************************************************/
-   private static void setupSection(StringBuilder html, String prefix) throws QException
+   private static TableData.Column column(String type, String header, String accessor)
    {
-      open(html, "Setup");
-      for(StorageSetupStatus.Step step : StorageSetupStatus.load())
-      {
-         html.append("<div style=\"").append(ROW).append("\"><strong><a href=\"").append(esc(prefix + "/" + step.table())).append("\">").append(esc(step.label())).append("</a></strong>: ")
-            .append(esc(step.state())).append(". <span style=\"").append(MUTED).append("\">").append(esc(step.next())).append("</span></div>");
-      }
-      close(html);
+      return (new TableData.Column(type, header, accessor, null, "left").withVerticalAlign("top"));
    }
 
 
 
    /*******************************************************************************
-    ** 1. Buckets: one card per bucket, linking to its record. Cards flow into as
-    ** many columns as fit, so the section reads at any width without scrolling.
+    ** A table without pagination controls and with an honest empty state.
     *******************************************************************************/
-   private static void bucketsSection(StringBuilder html, List<QRecord> buckets, List<QRecord> connections, List<QRecord> caps, String prefix)
+   private static TableData table(List<TableData.Column> columns, List<Map<String, Object>> rows, String empty)
    {
-      open(html, "Buckets");
-      if(buckets.isEmpty())
+      return (new TableData(null, columns, rows)
+         .withRowsPerPage(Math.max(20, rows.size()))
+         .withHidePaginationDropdown(true)
+         .withNoRowsFoundHTML(esc(empty)));
+   }
+
+
+
+   /*******************************************************************************
+    ** A table row from alternating accessor / value arguments.
+    *******************************************************************************/
+   private static Map<String, Object> row(Object... keyValues)
+   {
+      Map<String, Object> row = new LinkedHashMap<>();
+      for(int i = 0; i < keyValues.length; i += 2)
       {
-         empty(html, "No buckets are configured. Declare them in the qbit config (withBucket) and restart.");
-         close(html);
-         return;
+         row.put((String) keyValues[i], keyValues[i + 1]);
       }
+      return (row);
+   }
+
+
+
+   /*******************************************************************************
+    ** 0. Setup: each configuration table, its state and the next step.
+    *******************************************************************************/
+   private static TableData setup(String prefix) throws QException
+   {
+      List<Map<String, Object>> rows = new ArrayList<>();
+      for(StorageSetupStatus.Step step : StorageSetupStatus.load())
+      {
+         rows.add(row("item", anchor(prefix + "/" + step.table(), step.label()), "state", step.state(), "next", step.next()));
+      }
+      return (table(List.of(column("html", "Table", "item"), column("default", "State", "state"), column("default", "Next step", "next")), rows,
+         "Nothing needs setting up."));
+   }
+
+
+
+   /*******************************************************************************
+    ** 1. Buckets: one row per bucket, linking to its record.
+    *******************************************************************************/
+   private static TableData buckets(String prefix) throws QException
+   {
+      List<QRecord> connections = query(ObjectStorageTables.CONNECTION, new QQueryFilter());
+      List<QRecord> buckets     = query(ObjectStorageTables.BUCKET, new QQueryFilter().withOrderBy(new QFilterOrderBy("alias")));
+      List<QRecord> caps        = query(ObjectStorageTables.BUCKET_CAPABILITY, new QQueryFilter());
       Map<Object, String> connectionNames = new LinkedHashMap<>();
       connections.forEach(c -> connectionNames.put(c.getValue("id"), c.getValueString("name")));
-      html.append("<div style=\"").append(GRID).append("\">");
+
+      List<Map<String, Object>> rows = new ArrayList<>();
       for(QRecord bucket : buckets)
       {
-         boolean indexed = Boolean.TRUE.equals(bucket.getValueBoolean("indexed"));
-         html.append("<div style=\"").append(ITEM).append("\"><div style=\"").append(HEAD).append("\"><strong>")
-            .append(link(prefix, ObjectStorageTables.BUCKET, bucket.getValue("id"), bucket.getValueString("alias"))).append("</strong><span style=\"").append(MUTED).append("font-size:.8rem;\">")
-            .append(esc(bucket.getValueString("role"))).append("</span></div><dl style=\"").append(PAIRS).append("\">");
-         pair(html, "Connection", esc(connectionNames.getOrDefault(bucket.getValue("connectionId"), "")));
-         pair(html, "Objects", indexed ? number(bucket.getValueLong("objectCount")) : "<span style=\"" + MUTED + "\">not indexed</span>");
-         pair(html, "Size", indexed ? bytes(bucket.getValueLong("totalBytes")) : "<span style=\"" + MUTED + "\">not indexed</span>");
-         pair(html, "Last scan", bucket.getValueInstant("lastScanDate") == null ? "<span style=\"" + MUTED + "\">never</span>" : WHEN.format(bucket.getValueInstant("lastScanDate")));
-         pair(html, "Versioning", esc(bucket.getValueString("versioningState") == null ? "not checked yet" : bucket.getValueString("versioningState")));
-         html.append("</dl>");
-         StringBuilder chips = new StringBuilder();
+         boolean      indexed = Boolean.TRUE.equals(bucket.getValueBoolean("indexed"));
+         List<String> notes   = new ArrayList<>();
          for(QRecord cap : caps)
          {
             String  capability = cap.getValueString("capability");
@@ -172,30 +186,35 @@ public final class StorageHome
                String name   = CHIP_NAMES.get(capability);
                if("UNSUPPORTED".equals(status))
                {
-                  chips.append("<span style=\"").append(CHIP).append("\">no ").append(name).append("</span>");
+                  notes.add("no " + name);
                }
                else if("PARTIAL".equals(status))
                {
-                  chips.append("<span style=\"").append(CHIP).append("\">").append(name).append(" partial</span>");
+                  notes.add(name + " partial");
                }
                else if("NOT_PERMITTED".equals(status))
                {
-                  chips.append("<span style=\"").append(CHIP).append("\">").append(name).append(": key not permitted</span>");
+                  notes.add(name + ": key not permitted");
                }
             }
          }
          if(bucket.getValueString("configDriftNote") != null)
          {
-            chips.append("<span style=\"").append(CHIP).append("\">config drift</span>");
+            notes.add("config drift");
          }
-         if(chips.length() > 0)
-         {
-            html.append("<div style=\"margin-top:.55rem;\">").append(chips).append("</div>");
-         }
-         html.append("</div>");
+         rows.add(row("bucket", link(prefix, ObjectStorageTables.BUCKET, bucket.getValue("id"), bucket.getValueString("alias")),
+            "role", bucket.getValueString("role"),
+            "connection", connectionNames.getOrDefault(bucket.getValue("connectionId"), ""),
+            "objects", indexed ? number(bucket.getValueLong("objectCount")) : "Not indexed",
+            "size", indexed ? bytes(bucket.getValueLong("totalBytes")) : "Not indexed",
+            "lastScan", bucket.getValueInstant("lastScanDate") == null ? "Never" : WHEN.format(bucket.getValueInstant("lastScanDate")),
+            "versioning", bucket.getValueString("versioningState") == null ? "Not checked yet" : bucket.getValueString("versioningState"),
+            "notes", String.join(", ", notes)));
       }
-      html.append("</div>");
-      close(html);
+      return (table(List.of(column("html", "Bucket", "bucket"), column("default", "Role", "role"), column("default", "Connection", "connection"),
+            column("default", "Objects", "objects"), column("default", "Size", "size"), column("default", "Last scan", "lastScan"),
+            column("default", "Versioning", "versioning"), column("default", "Notes", "notes")), rows,
+         "No buckets are configured. Declare them in the qbit config (withBucket) and restart."));
    }
 
 
@@ -203,34 +222,27 @@ public final class StorageHome
    /*******************************************************************************
     ** 2. Data health: orphaned and missing objects per bucket.
     *******************************************************************************/
-   private static void healthSection(StringBuilder html, List<QRecord> buckets, String prefix)
+   private static TableData health(String prefix) throws QException
    {
-      open(html, "Data health");
+      List<QRecord> buckets = query(ObjectStorageTables.BUCKET, new QQueryFilter().withOrderBy(new QFilterOrderBy("alias")));
       List<QRecord> tracked = buckets.stream().filter(b -> Boolean.TRUE.equals(b.getValueBoolean("referenceTracked"))).toList();
-      if(tracked.isEmpty())
-      {
-         empty(html, "No bucket tracks references yet, so orphaned and missing objects cannot be counted. Register a reference provider (for example FieldReferenceProvider) and mark the bucket referenceTracked.");
-         close(html);
-         return;
-      }
-      html.append("<div style=\"").append(GRID).append("\">");
+
+      List<Map<String, Object>> rows = new ArrayList<>();
       for(QRecord bucket : tracked)
       {
-         boolean scanned = bucket.getValueInstant("lastReferenceScanDate") != null;
+         boolean scanned      = bucket.getValueInstant("lastReferenceScanDate") != null;
          String  orphanFilter = filterLink(prefix, ObjectStorageTables.OBJECT, "[{\"fieldName\":\"bucketId\",\"operator\":\"EQUALS\",\"values\":[" + bucket.getValueInteger("id") + "]},"
             + "{\"fieldName\":\"referenceCount\",\"operator\":\"EQUALS\",\"values\":[0]}]");
          String  missingFilter = filterLink(prefix, ObjectStorageTables.OBJECT_REFERENCE, "[{\"fieldName\":\"bucketId\",\"operator\":\"EQUALS\",\"values\":[" + bucket.getValueInteger("id") + "]},"
             + "{\"fieldName\":\"missing\",\"operator\":\"EQUALS\",\"values\":[true]}]");
-         html.append("<div style=\"").append(ITEM).append("\"><strong>").append(link(prefix, ObjectStorageTables.BUCKET, bucket.getValue("id"), bucket.getValueString("alias"))).append("</strong><dl style=\"")
-            .append(PAIRS).append("\">");
-         pair(html, "Orphaned", scanned ? "<a href=\"" + esc(orphanFilter) + "\">" + number(bucket.getValueLong("orphanedCount")) + " objects</a> (" + bytes(bucket.getValueLong("orphanedBytes")) + ")"
-            : "<span style=\"" + MUTED + "\">not scanned yet</span>");
-         pair(html, "Missing", scanned ? "<a href=\"" + esc(missingFilter) + "\">" + number(bucket.getValueLong("missingCount")) + " objects</a>" : "");
-         pair(html, "Last scan", scanned ? WHEN.format(bucket.getValueInstant("lastReferenceScanDate")) : "never");
-         html.append("</dl></div>");
+         rows.add(row("bucket", link(prefix, ObjectStorageTables.BUCKET, bucket.getValue("id"), bucket.getValueString("alias")),
+            "orphaned", scanned ? anchor(orphanFilter, number(bucket.getValueLong("orphanedCount")) + " objects") + " (" + bytes(bucket.getValueLong("orphanedBytes")) + ")" : "Not scanned yet",
+            "missing", scanned ? anchor(missingFilter, number(bucket.getValueLong("missingCount")) + " objects") : "",
+            "lastScan", scanned ? WHEN.format(bucket.getValueInstant("lastReferenceScanDate")) : "Never"));
       }
-      html.append("</div>");
-      close(html);
+      return (table(List.of(column("html", "Bucket", "bucket"), column("html", "Orphaned", "orphaned"), column("html", "Missing", "missing"),
+            column("default", "Last scan", "lastScan")), rows,
+         "No bucket tracks references yet, so orphaned and missing objects cannot be counted. Register a reference provider (for example FieldReferenceProvider) and mark the bucket referenceTracked."));
    }
 
 
@@ -238,25 +250,23 @@ public final class StorageHome
    /*******************************************************************************
     ** 3. Recent changes: the latest 20 operations, linking to the full table.
     *******************************************************************************/
-   private static void recentSection(StringBuilder html, List<QRecord> operations, String prefix)
+   private static TableData recent(String prefix) throws QException
    {
-      open(html, "Recent changes");
-      if(operations.isEmpty())
-      {
-         empty(html, "No storage writes have been recorded yet. Every write from the app, an action or a scheduled job lands here.");
-         close(html);
-         return;
-      }
+      List<QRecord> operations = query(ObjectStorageTables.OPERATION, new QQueryFilter().withOrderBy(new QFilterOrderBy("occurredAt", false)).withLimit(20));
+
+      List<Map<String, Object>> rows = new ArrayList<>();
       for(QRecord op : operations)
       {
-         html.append("<div style=\"").append(ROW).append("\"><div><strong>").append(link(prefix, ObjectStorageTables.OPERATION, op.getValue("id"), String.valueOf(op.getValueString("action"))))
-            .append("</strong> ").append(esc(op.getValueString("bucketAlias") + "/" + (op.getValueString("objectKey") == null ? "" : op.getValueString("objectKey")))).append("</div><div style=\"")
-            .append(MUTED).append("font-size:.85rem;\">").append(op.getValueInstant("occurredAt") == null ? "" : WHEN.format(op.getValueInstant("occurredAt"))).append(" &middot; ")
-            .append(esc(op.getValueString("actor"))).append(" &middot; ").append(esc(op.getValueString("result")))
-            .append(op.getValueString("errorMessage") == null ? "" : ": " + esc(op.getValueString("errorMessage"))).append("</div></div>");
+         rows.add(row("action", link(prefix, ObjectStorageTables.OPERATION, op.getValue("id"), String.valueOf(op.getValueString("action"))),
+            "object", op.getValueString("bucketAlias") + "/" + (op.getValueString("objectKey") == null ? "" : op.getValueString("objectKey")),
+            "when", op.getValueInstant("occurredAt") == null ? "" : WHEN.format(op.getValueInstant("occurredAt")),
+            "actor", op.getValueString("actor") == null ? "" : op.getValueString("actor"),
+            "result", op.getValueString("result") + (op.getValueString("errorMessage") == null ? "" : ": " + op.getValueString("errorMessage"))));
       }
-      html.append("<p style=\"margin:.75rem 0 0;\"><a href=\"").append(esc(prefix + "/" + ObjectStorageTables.OPERATION)).append("\">See every operation</a></p>");
-      close(html);
+      TableData table = table(List.of(column("html", "Action", "action"), column("default", "Object", "object"), column("default", "When", "when"),
+            column("default", "Actor", "actor"), column("default", "Result", "result")), rows,
+         "No storage writes have been recorded yet. Every write from the app, an action or a scheduled job lands here.");
+      return (table.withLinkText("See every operation").withLinkURL(prefix + "/" + ObjectStorageTables.OPERATION));
    }
 
 
@@ -264,35 +274,31 @@ public final class StorageHome
    /*******************************************************************************
     ** 4. Cache headers: how many indexed objects match the header policy.
     *******************************************************************************/
-   private static void headersSection(StringBuilder html, List<QRecord> buckets, String prefix)
+   private static TableData headers(String prefix) throws QException
    {
-      open(html, "Cache headers");
+      List<QRecord> buckets = query(ObjectStorageTables.BUCKET, new QQueryFilter().withOrderBy(new QFilterOrderBy("alias")));
       List<QRecord> indexed = buckets.stream().filter(b -> Boolean.TRUE.equals(b.getValueBoolean("indexed")) && !"BACKUP".equals(b.getValueString("role"))).toList();
-      if(indexed.isEmpty())
-      {
-         empty(html, "No indexed bucket, so header coverage cannot be measured.");
-         close(html);
-         return;
-      }
+
+      List<Map<String, Object>> rows = new ArrayList<>();
       for(QRecord bucket : indexed)
       {
-         long total = bucket.getValueLong("objectCount") == null ? 0 : bucket.getValueLong("objectCount");
-         long known = bucket.getValueLong("headersKnownCount") == null ? 0 : bucket.getValueLong("headersKnownCount");
-         long match = bucket.getValueLong("headersMatchingPolicyCount") == null ? 0 : bucket.getValueLong("headersMatchingPolicyCount");
-         html.append("<div style=\"").append(ROW).append("\"><strong>").append(link(prefix, ObjectStorageTables.BUCKET, bucket.getValue("id"), bucket.getValueString("alias"))).append("</strong>: ");
+         long   total = bucket.getValueLong("objectCount") == null ? 0 : bucket.getValueLong("objectCount");
+         long   known = bucket.getValueLong("headersKnownCount") == null ? 0 : bucket.getValueLong("headersKnownCount");
+         long   match = bucket.getValueLong("headersMatchingPolicyCount") == null ? 0 : bucket.getValueLong("headersMatchingPolicyCount");
+         String coverage;
          if(bucket.getValueInstant("lastScanDate") == null)
          {
-            html.append("<span style=\"").append(MUTED).append("\">not scanned yet</span>");
+            coverage = "Not scanned yet";
          }
          else
          {
-            html.append(number(match)).append(" of ").append(number(total)).append(" objects match the header policy; headers known for ")
-               .append(total == 0 ? 100 : Math.round(known * 100.0 / total)).append("%");
+            coverage = number(match) + " of " + number(total) + " objects match the header policy; headers known for " + (total == 0 ? 100 : Math.round(known * 100.0 / total)) + "%"
+               + (match < total ? ". Run Apply header policy on the objects or the bucket to fix mismatches." : "");
          }
-         html.append("</div>");
+         rows.add(row("bucket", link(prefix, ObjectStorageTables.BUCKET, bucket.getValue("id"), bucket.getValueString("alias")), "coverage", coverage));
       }
-      html.append("<p style=\"margin:.75rem 0 0;\">To fix mismatches, run <strong>Apply header policy</strong> on the objects or a bucket. Edge caching lives in the CDN app.</p>");
-      close(html);
+      return (table(List.of(column("html", "Bucket", "bucket"), column("default", "Header policy coverage", "coverage")), rows,
+         "No indexed bucket, so header coverage cannot be measured. Edge caching lives in the CDN app."));
    }
 
 
@@ -300,48 +306,42 @@ public final class StorageHome
    /*******************************************************************************
     ** 5. Usage trend: bytes and object count per bucket over 30 days (snapshots).
     *******************************************************************************/
-   private static void usageSection(StringBuilder html, List<QRecord> buckets, List<QRecord> usage)
+   private static TableData usage(Instant now) throws QException
    {
-      open(html, "Usage trend");
+      List<QRecord> buckets = query(ObjectStorageTables.BUCKET, new QQueryFilter().withOrderBy(new QFilterOrderBy("alias")));
+      List<QRecord> usage   = query(ObjectStorageTables.USAGE_DAILY, new QQueryFilter().withCriteria(new QFilterCriteria("snapshotDate", QCriteriaOperator.GREATER_THAN_OR_EQUALS,
+         LocalDate.ofInstant(now, ZoneOffset.UTC).minusDays(30))).withOrderBy(new QFilterOrderBy("snapshotDate")));
+
       Map<Object, List<QRecord>> byBucket = new LinkedHashMap<>();
       for(QRecord row : usage)
       {
          byBucket.computeIfAbsent(row.getValue("bucketId"), k -> new ArrayList<>()).add(row);
       }
-      StringBuilder trends     = new StringBuilder();
-      StringBuilder collecting = new StringBuilder();
+
+      List<Map<String, Object>> rows = new ArrayList<>();
       for(QRecord bucket : buckets)
       {
-         List<QRecord> rows = byBucket.getOrDefault(bucket.getValue("id"), List.of());
-         if(rows.size() < 2)
+         List<QRecord> snapshots = byBucket.getOrDefault(bucket.getValue("id"), List.of());
+         if(snapshots.isEmpty())
          {
-            if(!rows.isEmpty())
-            {
-               collecting.append("<div style=\"").append(ROW).append("\"><strong>").append(esc(bucket.getValueString("alias"))).append("</strong>: collecting since ")
-                  .append(rows.get(0).getValueString("snapshotDate")).append("</div>");
-            }
             continue;
          }
-         QRecord first = rows.get(0);
-         QRecord last  = rows.get(rows.size() - 1);
+         if(snapshots.size() < 2)
+         {
+            rows.add(row("bucket", bucket.getValueString("alias"), "now", "Collecting since " + snapshots.get(0).getValueString("snapshotDate"), "since", "", "change", ""));
+            continue;
+         }
+         QRecord first = snapshots.get(0);
+         QRecord last  = snapshots.get(snapshots.size() - 1);
          long delta = (last.getValueLong("totalBytes") == null ? 0 : last.getValueLong("totalBytes")) - (first.getValueLong("totalBytes") == null ? 0 : first.getValueLong("totalBytes"));
          long objs  = (last.getValueLong("objectCount") == null ? 0 : last.getValueLong("objectCount")) - (first.getValueLong("objectCount") == null ? 0 : first.getValueLong("objectCount"));
-         trends.append("<div style=\"").append(ITEM).append("\"><strong>").append(esc(bucket.getValueString("alias"))).append("</strong><dl style=\"").append(PAIRS).append("\">");
-         pair(trends, "Now", number(last.getValueLong("objectCount")) + " objects, " + bytes(last.getValueLong("totalBytes")));
-         pair(trends, "Since " + first.getValueString("snapshotDate"), number(first.getValueLong("objectCount")) + " objects, " + bytes(first.getValueLong("totalBytes")));
-         pair(trends, "Change", (objs >= 0 ? "+" : "") + objs + " objects, " + (delta >= 0 ? "+" : "-") + bytes(Math.abs(delta)));
-         trends.append("</dl></div>");
+         rows.add(row("bucket", bucket.getValueString("alias"),
+            "now", number(last.getValueLong("objectCount")) + " objects, " + bytes(last.getValueLong("totalBytes")),
+            "since", first.getValueString("snapshotDate") + ": " + number(first.getValueLong("objectCount")) + " objects, " + bytes(first.getValueLong("totalBytes")),
+            "change", (objs >= 0 ? "+" : "") + objs + " objects, " + (delta >= 0 ? "+" : "-") + bytes(Math.abs(delta))));
       }
-      if(trends.length() > 0)
-      {
-         html.append("<div style=\"").append(GRID).append("\">").append(trends).append("</div>");
-      }
-      html.append(collecting);
-      if(trends.length() == 0 && collecting.length() == 0)
-      {
-         empty(html, "No usage snapshots yet. The nightly snapshot records bucket size and object count from the index; a trend appears after two days.");
-      }
-      close(html);
+      return (table(List.of(column("default", "Bucket", "bucket"), column("default", "Now", "now"), column("default", "Since", "since"), column("default", "Change", "change")), rows,
+         "No usage snapshots yet. The nightly snapshot records bucket size and object count from the index; a trend appears after two days."));
    }
 
 
@@ -349,16 +349,11 @@ public final class StorageHome
    /*******************************************************************************
     ** 6. Connections: last test and result, with a nudge when never tested or old.
     *******************************************************************************/
-   private static void connectionsSection(StringBuilder html, List<QRecord> connections, String prefix, Instant now)
+   private static TableData connections(String prefix, Instant now) throws QException
    {
-      open(html, "Connections");
-      if(connections.isEmpty())
-      {
-         empty(html, "No connections are configured.");
-         close(html);
-         return;
-      }
-      html.append("<div style=\"").append(GRID).append("\">");
+      List<QRecord> connections = query(ObjectStorageTables.CONNECTION, new QQueryFilter().withOrderBy(new QFilterOrderBy("name")));
+
+      List<Map<String, Object>> rows = new ArrayList<>();
       for(QRecord c : connections)
       {
          Instant tested = c.getValueInstant("lastTestedAt");
@@ -368,59 +363,15 @@ public final class StorageHome
          {
             nudge = (nudge.isEmpty() ? "" : nudge + " ") + c.getValueString("presignWarning");
          }
-         html.append("<div style=\"").append(ITEM).append("\"><div style=\"").append(HEAD).append("\"><strong>")
-            .append(link(prefix, ObjectStorageTables.CONNECTION, c.getValue("id"), c.getValueString("name"))).append("</strong><span style=\"").append(MUTED).append("font-size:.8rem;\">")
-            .append(esc(c.getValueString("providerType"))).append("</span></div><dl style=\"").append(PAIRS).append("\">");
-         pair(html, "Last test", tested == null ? "never" : WHEN.format(tested));
-         pair(html, "Result", esc(c.getValueString("lastTestStatus") == null ? "" : c.getValueString("lastTestStatus")));
-         if(!nudge.isEmpty())
-         {
-            pair(html, "Note", esc(nudge));
-         }
-         html.append("</dl></div>");
+         rows.add(row("connection", link(prefix, ObjectStorageTables.CONNECTION, c.getValue("id"), c.getValueString("name")),
+            "type", c.getValueString("providerType") == null ? "" : c.getValueString("providerType"),
+            "lastTest", tested == null ? "Never" : WHEN.format(tested),
+            "result", c.getValueString("lastTestStatus") == null ? "" : c.getValueString("lastTestStatus"),
+            "note", nudge));
       }
-      html.append("</div>");
-      close(html);
-   }
-
-
-
-   /*******************************************************************************
-    ** One label/value pair in a card.
-    *******************************************************************************/
-   private static void pair(StringBuilder html, String label, String valueHtml)
-   {
-      html.append("<dt style=\"").append(MUTED).append("\">").append(esc(label)).append("</dt><dd style=\"margin:0;min-width:0;\">").append(valueHtml).append("</dd>");
-   }
-
-
-
-   /*******************************************************************************
-    ** Open a card.
-    *******************************************************************************/
-   private static void open(StringBuilder html, String title)
-   {
-      html.append("<section style=\"").append(CARD).append("\"><h3 style=\"margin:0 0 .75rem;font-size:1.05rem;\">").append(esc(title)).append("</h3>");
-   }
-
-
-
-   /*******************************************************************************
-    ** Close a card.
-    *******************************************************************************/
-   private static void close(StringBuilder html)
-   {
-      html.append("</section>");
-   }
-
-
-
-   /*******************************************************************************
-    ** An honest empty state.
-    *******************************************************************************/
-   private static void empty(StringBuilder html, String text)
-   {
-      html.append("<p style=\"margin:0;").append(MUTED).append("\">").append(esc(text)).append("</p>");
+      return (table(List.of(column("html", "Connection", "connection"), column("default", "Type", "type"), column("default", "Last test", "lastTest"),
+            column("default", "Result", "result"), column("default", "Note", "note")), rows,
+         "No connections are configured."));
    }
 
 
@@ -430,7 +381,18 @@ public final class StorageHome
     *******************************************************************************/
    private static String link(String prefix, String table, Object id, String text)
    {
-      return ("<a href=\"" + esc(prefix + "/" + table + "/" + id) + "\">" + esc(text) + "</a>");
+      return (anchor(prefix + "/" + table + "/" + id, text));
+   }
+
+
+
+   /*******************************************************************************
+    ** A visibly styled link that inherits the theme text color, so it reads in
+    ** both light and dark.
+    *******************************************************************************/
+   static String anchor(String href, String text)
+   {
+      return ("<a href=\"" + esc(href) + "\" style=\"" + LINK + "\">" + esc(text) + "</a>");
    }
 
 
