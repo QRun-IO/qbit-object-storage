@@ -554,8 +554,8 @@ class MinioIndexTest
    @Test
    void theHomeShowsRealNumbersFromTheIndexAndHonestEmptyStates() throws Exception
    {
-      String empty = com.kingsrook.qbits.objectstorage.app.StorageHome.render("/x", Instant.now());
-      assertThat(empty).contains("No storage writes have been recorded yet").contains("not scanned yet").contains("No usage snapshots yet").contains("Never tested");
+      String empty = home("/x");
+      assertThat(empty).contains("No storage writes have been recorded yet").contains("Not scanned yet").contains("No usage snapshots yet").contains("Never tested");
 
       rawPut(target.indexBucket, "media/1/a.jpg", 2048);
       rawPut(target.indexBucket, "media/9/orphan.jpg", 1024);
@@ -566,12 +566,12 @@ class MinioIndexTest
       StorageJobs.usageSnapshot("indexed");
       ObjectStorage.bucket("indexed").put(PutRequest.of("media/1/c.jpg", new byte[3]));
 
-      String html = com.kingsrook.qbits.objectstorage.app.StorageHome.render("/x", Instant.now());
+      String html = home("/x");
       assertThat(html).contains("Buckets").contains("indexed").contains("/x/object_storage_bucket/").contains("KB")
          .contains("Data health").contains("Orphaned").contains("object_storage_object?filter=")
          .contains("Recent changes").contains("PUT").contains("media/1/c.jpg")
          .contains("Cache headers").contains("objects match the header policy")
-         .contains("Usage trend").contains("collecting since")
+         .contains("Usage trend").contains("Collecting since")
          .contains("Connections").contains("Never tested");
    }
 
@@ -584,7 +584,7 @@ class MinioIndexTest
    {
       String prefix = com.kingsrook.qbits.objectstorage.app.StorageWidgets.tablePathPrefix();
       assertThat(prefix).isEqualTo("/app");
-      java.util.List<String> hrefs = new java.util.ArrayList<>(hrefs(com.kingsrook.qbits.objectstorage.app.StorageHome.render(prefix, Instant.now())));
+      java.util.List<String> hrefs = new java.util.ArrayList<>(hrefs(home(prefix)));
 
       rawPut(target.indexBucket, "media/1/a.jpg", 2048);
       rawPut(target.indexBucket, "media/9/orphan.jpg", 1024);
@@ -592,10 +592,31 @@ class MinioIndexTest
       ObjectIndex.headBacklog("indexed", 10);
       ReferenceScan.run("indexed");
       ObjectStorage.bucket("indexed").put(PutRequest.of("media/1/c.jpg", new byte[3]));
-      hrefs.addAll(hrefs(com.kingsrook.qbits.objectstorage.app.StorageHome.render(prefix, Instant.now())));
+      hrefs.addAll(hrefs(home(prefix)));
 
       assertThat(hrefs).isNotEmpty().allSatisfy(href -> assertThat(href).startsWith("/app/"));
       assertThat(hrefs).noneMatch(href -> href.contains("objectStorageAdmin"));
+   }
+
+
+
+   /*******************************************************************************
+    ** Every home widget as text: its label, column headers, empty state, footer
+    ** link and the cells of its rows (cells may carry anchors).
+    *******************************************************************************/
+   private static String home(String prefix) throws Exception
+   {
+      StringBuilder text = new StringBuilder();
+      for(String widget : com.kingsrook.qbits.objectstorage.app.StorageWidgets.HOME_WIDGETS)
+      {
+         com.kingsrook.qqq.backend.core.model.dashboard.widgets.TableData table = com.kingsrook.qbits.objectstorage.app.StorageHome.render(widget, prefix, Instant.now());
+         text.append(com.kingsrook.qqq.backend.core.context.QContext.getQInstance().getWidget(widget).getLabel()).append('\n');
+         table.getColumns().forEach(column -> text.append(column.getHeader()).append(' '));
+         text.append(table.getNoRowsFoundHTML()).append(' ').append(table.getLinkText()).append(' ').append(table.getLinkURL()).append('\n');
+         table.getRows().forEach(row -> row.values().forEach(value -> text.append(value).append(' ')));
+         text.append('\n');
+      }
+      return (text.toString());
    }
 
 

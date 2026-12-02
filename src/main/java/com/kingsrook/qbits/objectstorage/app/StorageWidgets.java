@@ -22,6 +22,7 @@ package com.kingsrook.qbits.objectstorage.app;
 
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import com.kingsrook.qbits.objectstorage.ObjectStorageQBitConfig;
 import com.kingsrook.qbits.objectstorage.internal.ConfigSync;
@@ -31,7 +32,6 @@ import com.kingsrook.qqq.backend.core.actions.dashboard.widgets.AbstractWidgetRe
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.widgets.RenderWidgetInput;
 import com.kingsrook.qqq.backend.core.model.actions.widgets.RenderWidgetOutput;
-import com.kingsrook.qqq.backend.core.model.dashboard.widgets.RawHTML;
 import com.kingsrook.qqq.backend.core.model.dashboard.widgets.WidgetType;
 import com.kingsrook.qqq.backend.core.model.metadata.code.QCodeReference;
 import com.kingsrook.qqq.backend.core.model.metadata.dashboard.QWidgetMetaData;
@@ -42,14 +42,26 @@ import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
 
 
 /*******************************************************************************
- ** The Admin -> Storage app: a home widget (the single owner of storage data)
- ** and the nav of the main tables. Sub-tables (capabilities, folders, versions,
- ** references, usage) appear as relations and child lists on their parents, not
- ** in the nav. Processes are never added to the nav.
+ ** The Admin -> Storage app: home widgets (typed tables, the single owner of
+ ** storage data) and the nav of the main tables: Buckets, Objects and
+ ** Connections; Operations under Activity; the two rule tables under Settings.
+ ** Sub-tables (capabilities, folders, versions, references, usage) appear as
+ ** relations and child lists on their parents, not in the nav. Processes are
+ ** never added to the nav.
  *******************************************************************************/
 public final class StorageWidgets
 {
-   public static final String HOME_WIDGET = "objectStorageHome";
+   public static final String SETUP_WIDGET       = "objectStorageSetup";
+   public static final String BUCKETS_WIDGET     = "objectStorageBuckets";
+   public static final String HEALTH_WIDGET      = "objectStorageHealth";
+   public static final String RECENT_WIDGET      = "objectStorageRecent";
+   public static final String HEADERS_WIDGET     = "objectStorageHeaders";
+   public static final String USAGE_WIDGET       = "objectStorageUsage";
+   public static final String CONNECTIONS_WIDGET = "objectStorageConnections";
+
+   /** The home's widgets, in order. */
+   public static final List<String> HOME_WIDGETS = List.of(SETUP_WIDGET, BUCKETS_WIDGET, HEALTH_WIDGET, RECENT_WIDGET, HEADERS_WIDGET, USAGE_WIDGET,
+      CONNECTIONS_WIDGET);
 
 
 
@@ -67,8 +79,27 @@ public final class StorageWidgets
     *******************************************************************************/
    public static List<QWidgetMetaData> widgets()
    {
-      return (List.of(new QWidgetMetaData().withName(HOME_WIDGET).withLabel("Overview").withType(WidgetType.HTML.getType())
-         .withCodeReference(new QCodeReference(HomeRenderer.class)).withGridColumns(12).withIsCard(false).withPermissionRules(ObjectStorageTables.permissionRules())));
+      List<QWidgetMetaData> widgets = new ArrayList<>();
+      widgets.add(homeWidget(SETUP_WIDGET, "Setup", 12));
+      widgets.add(homeWidget(BUCKETS_WIDGET, "Buckets", 12));
+      widgets.add(homeWidget(HEALTH_WIDGET, "Data health", 6));
+      widgets.add(homeWidget(RECENT_WIDGET, "Recent changes", 6));
+      widgets.add(homeWidget(HEADERS_WIDGET, "Cache headers", 6));
+      widgets.add(homeWidget(USAGE_WIDGET, "Usage trend", 6));
+      widgets.add(homeWidget(CONNECTIONS_WIDGET, "Connections", 12));
+      return (widgets);
+   }
+
+
+
+   /*******************************************************************************
+    ** One typed table widget of the home.
+    *******************************************************************************/
+   private static QWidgetMetaData homeWidget(String name, String label, int gridColumns)
+   {
+      return (new QWidgetMetaData().withName(name).withLabel(label).withType(WidgetType.TABLE.getType())
+         .withCodeReference(new QCodeReference(HomeRenderer.class)).withGridColumns(gridColumns).withIsCard(true)
+         .withPermissionRules(ObjectStorageTables.permissionRules()));
    }
 
 
@@ -83,12 +114,12 @@ public final class StorageWidgets
          .withLabel(config.getAppLabel())
          .withIcon(new QIcon("inventory_2"))
          .withPermissionRules(ObjectStorageTables.permissionRules())
-         .withWidgets(List.of(HOME_WIDGET))
+         .withWidgets(HOME_WIDGETS)
          .withSection(new QAppSection().withName("storage").withLabel("Storage").withIcon(new QIcon("inventory_2"))
-            .withTables(List.of(ObjectStorageTables.BUCKET, ObjectStorageTables.OBJECT, ObjectStorageTables.FOLDER, ObjectStorageTables.CONNECTION)))
+            .withTables(List.of(ObjectStorageTables.BUCKET, ObjectStorageTables.OBJECT, ObjectStorageTables.CONNECTION)))
          .withSection(new QAppSection().withName("activity").withLabel("Activity").withIcon(new QIcon("history"))
             .withTables(List.of(ObjectStorageTables.OPERATION)))
-         .withSection(new QAppSection().withName("rules").withLabel("Rules").withIcon(new QIcon("rule"))
+         .withSection(new QAppSection().withName("settings").withLabel("Settings").withIcon(new QIcon("tune"))
             .withTables(List.of(ObjectStorageTables.HEADER_RULE, ObjectStorageTables.PROTECTION_RULE)));
       for(String navTable : ObjectStorageTables.NAV_TABLES)
       {
@@ -117,7 +148,8 @@ public final class StorageWidgets
 
 
    /*******************************************************************************
-    ** Storage home renderer.
+    ** Storage home renderer: one typed table per home widget, chosen by the
+    ** widget's name.
     *******************************************************************************/
    public static class HomeRenderer extends AbstractWidgetRenderer
    {
@@ -128,7 +160,7 @@ public final class StorageWidgets
       public RenderWidgetOutput render(RenderWidgetInput input) throws QException
       {
          ConfigSync.ensureSynced();
-         return (new RenderWidgetOutput(new RawHTML(null, StorageHome.render(tablePathPrefix(), Instant.now()))));
+         return (new RenderWidgetOutput(StorageHome.render(input.getWidgetMetaData().getName(), tablePathPrefix(), Instant.now())));
       }
    }
 }

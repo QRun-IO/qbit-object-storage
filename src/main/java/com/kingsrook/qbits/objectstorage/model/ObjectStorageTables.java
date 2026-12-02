@@ -222,7 +222,7 @@ public final class ObjectStorageTables
       Map.entry(OBJECT_VERSION, List.of("versionId", "isDeleteMarker", "isLatest", "lastModified")));
 
    /** Tables that are nav entries (the rest appear as relations and child lists on their parents). */
-   public static final List<String> NAV_TABLES = List.of(BUCKET, OBJECT, FOLDER, CONNECTION, OPERATION, HEADER_RULE, PROTECTION_RULE);
+   public static final List<String> NAV_TABLES = List.of(BUCKET, OBJECT, CONNECTION, OPERATION, HEADER_RULE, PROTECTION_RULE);
 
 
 
@@ -475,7 +475,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData connection(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, CONNECTION, "Storage Connection", "cloud")
+      return (lock(config, base(config, CONNECTION, "Connections", "cloud")
          .withRecordLabelFormatAndFields("%s", "name")
          .withField(ros("name", 100))
          .withField(ro("source", QFieldType.STRING).withPossibleValueSourceName(PVS_SOURCE))
@@ -515,7 +515,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData connectionCapability(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, CONNECTION_CAPABILITY, "Storage Connection Capability", "fact_check")
+      return (lock(config, base(config, CONNECTION_CAPABILITY, "Connection Capabilities", "fact_check")
          .withRecordLabelFormatAndFields("%s", "capability")
          .withField(ro("connectionId", QFieldType.INTEGER).withPossibleValueSourceName(CONNECTION))
          .withField(ro("capability", QFieldType.STRING).withPossibleValueSourceName(PVS_CAPABILITY))
@@ -532,7 +532,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData bucket(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, BUCKET, "Storage Bucket", "inventory_2")
+      return (lock(config, base(config, BUCKET, "Buckets", "inventory_2")
          .withRecordLabelFormatAndFields("%s", "alias")
          .withField(ros("alias", 100))
          .withField(ro("connectionId", QFieldType.INTEGER).withPossibleValueSourceName(CONNECTION))
@@ -577,7 +577,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData bucketCapability(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, BUCKET_CAPABILITY, "Storage Bucket Capability", "fact_check")
+      return (lock(config, base(config, BUCKET_CAPABILITY, "Bucket Capabilities", "fact_check")
          .withRecordLabelFormatAndFields("%s", "capability")
          .withField(ro("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
          .withField(ro("capability", QFieldType.STRING).withPossibleValueSourceName(PVS_CAPABILITY))
@@ -594,7 +594,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData folder(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, FOLDER, "Storage Folder", "folder")
+      return (lock(config, base(config, FOLDER, "Folders", "folder")
          .withRecordLabelFormatAndFields("%s", "path")
          .withField(ro("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
          .withField(ro("parentFolderId", QFieldType.INTEGER).withPossibleValueSourceName(FOLDER))
@@ -613,7 +613,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData object(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, OBJECT, "Storage Object", "description")
+      return (lock(config, base(config, OBJECT, "Objects", "description")
          .withRecordLabelFormatAndFields("%s", "objectKey")
          .withField(ro("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
          .withField(ro("folderId", QFieldType.INTEGER).withPossibleValueSourceName(FOLDER))
@@ -653,7 +653,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData objectVersion(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, OBJECT_VERSION, "Storage Object Version", "history")
+      return (lock(config, base(config, OBJECT_VERSION, "Object Versions", "history")
          .withRecordLabelFormatAndFields("%s", "objectKey")
          .withField(ro("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
          .withField(ro("objectId", QFieldType.INTEGER).withPossibleValueSourceName(OBJECT))
@@ -673,7 +673,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData objectReference(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, OBJECT_REFERENCE, "Storage Object Reference", "link")
+      return (lock(config, base(config, OBJECT_REFERENCE, "Object References", "link")
          .withRecordLabelFormatAndFields("%s", "label")
          .withField(ro("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
          .withField(ro("objectId", QFieldType.INTEGER).withPossibleValueSourceName(OBJECT))
@@ -694,7 +694,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData headerRule(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, HEADER_RULE, "Storage Header Rule", "rule")
+      return (lock(config, base(config, HEADER_RULE, "Header Rules", "rule")
          .withRecordLabelFormatAndFields("%s", "name")
          .withField(str("name", 100).withIsRequired(true))
          .withField(new QFieldMetaData("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
@@ -717,7 +717,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData protectionRule(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, PROTECTION_RULE, "Storage Protection Rule", "shield")
+      return (lock(config, base(config, PROTECTION_RULE, "Protection Rules", "shield")
          .withRecordLabelFormatAndFields("%s", "prefixGlob")
          .withField(new QFieldMetaData("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET).withIsRequired(true))
          .withField(str("prefixGlob", 500).withIsRequired(true))
@@ -734,7 +734,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData operation(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, OPERATION, "Storage Operation", "history")
+      return (lock(config, base(config, OPERATION, "Operations", "history")
          .withRecordLabelFormatAndFields("%s %s", "action", "objectKey")
          .withField(ro("occurredAt", QFieldType.DATE_TIME))
          .withField(ros("actor", 300))
@@ -758,7 +758,7 @@ public final class ObjectStorageTables
     *******************************************************************************/
    static QTableMetaData usageDaily(ObjectStorageQBitConfig config)
    {
-      return (lock(config, base(config, USAGE_DAILY, "Storage Usage", "insights")
+      return (lock(config, base(config, USAGE_DAILY, "Usage", "insights")
          .withRecordLabelFormatAndFields("%s", "snapshotDate")
          .withField(ro("bucketId", QFieldType.INTEGER).withPossibleValueSourceName(BUCKET))
          .withField(ro("snapshotDate", QFieldType.DATE))
