@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -75,7 +80,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *******************************************************************************/
 class ObjectStorageConnectionChecksTest
 {
-   private static final String SECRET = "S3NT1NEL-secret";
+   private static final String SECRET = java.util.UUID.randomUUID().toString();
    private QInstance instance;
    private ObjectStorageQBitConfig config;
    private final List<String> calls = new ArrayList<>();

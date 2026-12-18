@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -34,9 +39,9 @@ import java.util.TreeSet;
 import com.kingsrook.qbits.objectstorage.ObjectStorageQBitConfig;
 import com.kingsrook.qbits.objectstorage.api.FieldReferenceProvider;
 import com.kingsrook.qbits.objectstorage.api.ObjectStorage;
+import com.kingsrook.qbits.objectstorage.config.ChecksumMode;
 import com.kingsrook.qbits.objectstorage.conformance.ConformanceTarget;
 import com.kingsrook.qbits.objectstorage.conformance.Targets;
-import com.kingsrook.qbits.objectstorage.config.ChecksumMode;
 import com.kingsrook.qbits.objectstorage.internal.ConfigSync;
 import com.kingsrook.qbits.objectstorage.internal.Db;
 import com.kingsrook.qbits.objectstorage.model.ObjectStorageSchema;
@@ -194,6 +199,9 @@ class PostgresIndexTest
 
 
 
+   /***************************************************************************
+    ** Check generated PostgreSQL tables against the metadata contract.
+    ***************************************************************************/
    @Test
    void theGeneratedSchemaAndTheQbitAgree() throws Exception
    {
@@ -209,6 +217,9 @@ class PostgresIndexTest
 
 
 
+   /***************************************************************************
+    ** Verify PostgreSQL folder totals and reference tracking after scanning.
+    ***************************************************************************/
    @Test
    void scanFoldersRollupsAndReferencesOnPostgres() throws Exception
    {
@@ -251,6 +262,9 @@ class PostgresIndexTest
 
 
 
+   /***************************************************************************
+    ** Exercise action permissions and record locking on PostgreSQL.
+    ***************************************************************************/
    @Test
    void actionsAndRecordLocksWorkOnPostgres() throws Exception
    {

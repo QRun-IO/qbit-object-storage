@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -39,14 +44,14 @@ import com.kingsrook.qbits.objectstorage.api.FieldReferenceProvider;
 import com.kingsrook.qbits.objectstorage.api.ObjectHeaders;
 import com.kingsrook.qbits.objectstorage.api.ObjectStorage;
 import com.kingsrook.qbits.objectstorage.api.PutRequest;
+import com.kingsrook.qbits.objectstorage.config.ChecksumMode;
 import com.kingsrook.qbits.objectstorage.conformance.ConformanceTarget;
 import com.kingsrook.qbits.objectstorage.conformance.Targets;
-import com.kingsrook.qbits.objectstorage.config.ChecksumMode;
 import com.kingsrook.qbits.objectstorage.index.ObjectIndex;
 import com.kingsrook.qbits.objectstorage.index.ReferenceScan;
 import com.kingsrook.qbits.objectstorage.internal.ConfigSync;
-import com.kingsrook.qbits.objectstorage.internal.DefaultObjectHeaderPolicy;
 import com.kingsrook.qbits.objectstorage.internal.Db;
+import com.kingsrook.qbits.objectstorage.internal.DefaultObjectHeaderPolicy;
 import com.kingsrook.qbits.objectstorage.model.ObjectStorageTables;
 import com.kingsrook.qbits.objectstorage.testsupport.ProcessRunner;
 import com.kingsrook.qbits.objectstorage.testsupport.StorageTestSupport;
@@ -205,6 +210,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Require labels and permissions on each table or record action.
+    ***************************************************************************/
    @Test
    void everyActionIsATableOrRecordActionWithAPlainLabelAndAPermission() throws Exception
    {
@@ -230,6 +238,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Reconcile the index when objects disappear from the bucket.
+    ***************************************************************************/
    @Test
    void refreshFromBucketReadsObjectsAndMarksVanishedOnesDeleted() throws Exception
    {
@@ -253,6 +264,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Preview header drift and rewrite only noncompliant objects.
+    ***************************************************************************/
    @Test
    void applyHeaderPolicyReviewsThenRewritesOnlyWhatIsOff() throws Exception
    {
@@ -280,6 +294,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Show the header changes without losing existing metadata.
+    ***************************************************************************/
    @Test
    void changeHeadersShowsBeforeAndAfterAndMergesMetadata() throws Exception
    {
@@ -314,6 +331,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Respect destination and overwrite choices during copy.
+    ***************************************************************************/
    @Test
    void copyHonoursOverwriteAndDestinationChoices() throws Exception
    {
@@ -346,6 +366,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Rename an eligible key and leave protected or referenced keys intact.
+    ***************************************************************************/
    @Test
    void moveRenamesOneObjectAndSkipsReferencedAndProtectedOnes() throws Exception
    {
@@ -377,6 +400,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Prefer recovery and require administrator permission for permanent removal.
+    ***************************************************************************/
    @Test
    void deleteIsSoftWhereItCanBeAndPermanentOnlyForAdmins() throws Exception
    {
@@ -408,6 +434,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Report why each ineligible object was skipped during deletion.
+    ***************************************************************************/
    @Test
    void deleteSkipsReferencedProtectedAndLockedObjectsAndSaysWhy() throws Exception
    {
@@ -430,6 +459,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Round-trip tag edits on providers with tag support.
+    ***************************************************************************/
    @Test
    void editTagsSetsTagsWhereTheProviderSupportsThem() throws Exception
    {
@@ -444,6 +476,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Reveal download URLs once and redact signatures in audit entries.
+    ***************************************************************************/
    @Test
    void downloadLinksAreShownOnceAndLoggedWithoutTheirSignature() throws Exception
    {
@@ -465,6 +500,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Reject unsafe upload keys and bind the link to its content type.
+    ***************************************************************************/
    @Test
    void uploadLinkPinsTheTypeAndRejectsBadKeys() throws Exception
    {
@@ -486,6 +524,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Run a bucket scan through the action and inspect its summary.
+    ***************************************************************************/
    @Test
    void rescanBucketRunsTheScanAndReportsIt() throws Exception
    {
@@ -503,6 +544,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Expose configuration drift without changing the bucket.
+    ***************************************************************************/
    @Test
    void checkConfigurationObservesAndFlagsDriftAgainstTheConfig() throws Exception
    {
@@ -525,6 +569,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Use indexed header coverage and count objects with unknown headers.
+    ***************************************************************************/
    @Test
    void applyHeaderPolicyToABucketUsesTheIndexAndCountsUnknownHeaders() throws Exception
    {
@@ -548,6 +595,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Apply folder operations to every affected key.
+    ***************************************************************************/
    @Test
    void renameAndDeleteAFolderActOnTheObjectsUnderIt() throws Exception
    {
@@ -578,6 +628,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Stream into the destination folder without overwriting an existing key by default.
+    ***************************************************************************/
    @Test
    void uploadStreamsFilesIntoAFolderAndNeverOverwritesByDefault() throws Exception
    {
@@ -608,6 +661,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Require administrator permission to exceed the bulk operation limit.
+    ***************************************************************************/
    @Test
    void bulkRunsOverTheCapNeedAdmin() throws Exception
    {
@@ -622,6 +678,9 @@ class MinioProcessTest
 
 
 
+   /***************************************************************************
+    ** Deny object actions when the user lacks the bucket key.
+    ***************************************************************************/
    @Test
    void aUserWithoutTheBucketKeyCannotActOnItsObjects() throws Exception
    {

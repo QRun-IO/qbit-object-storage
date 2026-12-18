@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -127,6 +132,16 @@ public final class StorageBucket
    public String alias()
    {
       return (bucket.getAlias());
+   }
+
+
+
+   /*******************************************************************************
+    ** Whether this alias is configured for backups, independent of provider capabilities.
+    *******************************************************************************/
+   public boolean isBackupBucket()
+   {
+      return (bucket.getRole() == BucketRole.BACKUP);
    }
 
 
@@ -467,6 +482,41 @@ public final class StorageBucket
       catch(RuntimeException e)
       {
          throw (ErrorMapper.map(e, "get " + key));
+      }
+   }
+
+
+
+   /*******************************************************************************
+    ** Read a specific immutable version for a system job. The caller owns the
+    ** stream. A provider that ignores version selection must never supply the
+    ** latest object in place of the requested version.
+    *******************************************************************************/
+   public InputStream getVersion(String rawKey, String versionId)
+   {
+      if(!caller.isSystem())
+      {
+         throw (new StorageException(Reason.ACCESS_DENIED, "Reading historical versions requires a system caller"));
+      }
+      if(versionId == null || versionId.isBlank() || "null".equals(versionId))
+      {
+         throw (new IllegalArgumentException("An immutable object version is required"));
+      }
+      String key = StorageKeys.normalize(rawKey);
+      try(RateLimiter.Permit ignored = connection.getRateLimiter().acquire())
+      {
+         ResponseInputStream<GetObjectResponse> in = connection.client().getObject(GetObjectRequest.builder()
+            .bucket(name()).key(key).versionId(versionId).build());
+         if(!versionId.equals(in.response().versionId()))
+         {
+            in.abort();
+            throw (new StorageException(Reason.PRECONDITION_FAILED, "Storage returned a different object version"));
+         }
+         return (in);
+      }
+      catch(RuntimeException e)
+      {
+         throw (ErrorMapper.map(e, "get version " + key));
       }
    }
 

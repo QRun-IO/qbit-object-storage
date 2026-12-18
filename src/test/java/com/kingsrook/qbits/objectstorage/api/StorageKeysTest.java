@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -46,8 +51,8 @@ class StorageKeysTest
       assertThatThrownBy(() -> StorageKeys.normalize("///")).isInstanceOf(IllegalArgumentException.class);
       assertThatThrownBy(() -> StorageKeys.normalize("x".repeat(1025))).isInstanceOf(IllegalArgumentException.class);
       assertThat(StorageKeys.normalize("x".repeat(1024))).hasSize(1024);
-      assertThat(StorageKeys.normalize("\u00e9".repeat(512))).hasSize(512);
-      assertThatThrownBy(() -> StorageKeys.normalize("\u00e9".repeat(513))).isInstanceOf(IllegalArgumentException.class);
+      assertThat(StorageKeys.normalize("é".repeat(512))).hasSize(512);
+      assertThatThrownBy(() -> StorageKeys.normalize("é".repeat(513))).isInstanceOf(IllegalArgumentException.class);
    }
 
 
@@ -90,7 +95,7 @@ class StorageKeysTest
    @Test
    void testUrlEncoding()
    {
-      String key = "a b/c+d/100%/caf\u00e9.txt";
+      String key = "a b/c+d/100%/café.txt";
       String encoded = StorageKeys.encodeForUrl(key);
       assertThat(encoded).isEqualTo("a%20b/c%2Bd/100%25/caf%C3%A9.txt");
       assertThat(StorageKeys.decodeFromUrl(encoded)).isEqualTo(key);

@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -43,13 +48,13 @@ import com.kingsrook.qbits.objectstorage.api.PutRequest;
 import com.kingsrook.qbits.objectstorage.api.StorageChange;
 import com.kingsrook.qbits.objectstorage.api.StorageException;
 import com.kingsrook.qbits.objectstorage.api.StoredObject;
+import com.kingsrook.qbits.objectstorage.config.StorageBucketConfig;
 import com.kingsrook.qbits.objectstorage.internal.CapabilityProbe;
 import com.kingsrook.qbits.objectstorage.internal.ConfigSync;
-import com.kingsrook.qbits.objectstorage.internal.DefaultObjectHeaderPolicy;
 import com.kingsrook.qbits.objectstorage.internal.Db;
+import com.kingsrook.qbits.objectstorage.internal.DefaultObjectHeaderPolicy;
 import com.kingsrook.qbits.objectstorage.internal.IndexHook;
 import com.kingsrook.qbits.objectstorage.internal.ObjectStorageRuntime;
-import com.kingsrook.qbits.objectstorage.config.StorageBucketConfig;
 import com.kingsrook.qbits.objectstorage.model.ObjectStorageTables;
 import com.kingsrook.qbits.objectstorage.processes.TestConnectionProcess;
 import com.kingsrook.qbits.objectstorage.testsupport.ProcessRunner;
@@ -105,6 +110,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Apply the bucket defaults only when the caller supplies no headers.
+    ***************************************************************************/
    @Test
    void putAppliesTheHeaderPolicyUnlessHeadersAreGiven() throws Exception
    {
@@ -126,6 +134,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Notify listeners of each write and isolate listener failures from the operation.
+    ***************************************************************************/
    @Test
    void changeListenersHearEveryWriteAndNeverFailIt() throws Exception
    {
@@ -159,6 +170,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Send both additions and removals to the index hook.
+    ***************************************************************************/
    @Test
    void theIndexHookIsToldAboutWritesAndDeletes() throws Exception
    {
@@ -219,6 +233,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Attribute system operations to the run and the initiating user.
+    ***************************************************************************/
    @Test
    void systemCallersAreLoggedWithTheirRunAndTheUserWhoStartedIt() throws Exception
    {
@@ -232,6 +249,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Keep the provider request ID on the audit entry for a failed write.
+    ***************************************************************************/
    @Test
    void failedWritesAreLoggedAsFailedWithTheProviderRequestId() throws Exception
    {
@@ -245,6 +265,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Enforce protection rules while permitting the designated system caller.
+    ***************************************************************************/
    @Test
    void protectionRulesBlockWritesAndDeletesButAllowTheNamedSystemCaller() throws Exception
    {
@@ -265,6 +288,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Offer object lock only on eligible backups and preserve locked objects during deletion.
+    ***************************************************************************/
    @Test
    void objectLockOnABackupBucketIsOfferedOnlyWhereSupportedAndPermanentDeleteSkipsLockedObjects() throws Exception
    {
@@ -291,6 +317,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Keep write probes out of locked backup buckets.
+    ***************************************************************************/
    @Test
    void writeProbesSkipABackupBucketWithObjectLock() throws Exception
    {
@@ -307,6 +336,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Rate-limit presigning by user and keep signatures out of the audit trail.
+    ***************************************************************************/
    @Test
    void presignsAreCappedPerUserPerHourAndLoggedWithoutTheirSignature() throws Exception
    {
@@ -322,6 +354,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Review the connection request before recording the test outcome.
+    ***************************************************************************/
    @Test
    void testConnectionActionsReviewThenRecordTheResult() throws Exception
    {
@@ -350,6 +385,9 @@ class MinioServiceTest
 
 
 
+   /***************************************************************************
+    ** Raise an alert on connection failure and resolve it on recovery.
+    ***************************************************************************/
    @Test
    void testConnectionRaisesAndResolvesTheConnectionAlert() throws Exception
    {

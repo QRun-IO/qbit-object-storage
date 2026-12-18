@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.kingsrook.qbits.objectstorage.conformance;
 
 
@@ -34,6 +39,9 @@ class StandaloneTest
 
 
 
+   /***************************************************************************
+    ** Use the storage API without a QQQ instance or database.
+    ***************************************************************************/
    @Test
    void theServiceWorksWithoutAnInstanceOrTables() throws Exception
    {
@@ -56,6 +64,9 @@ class StandaloneTest
 
 
 
+   /***************************************************************************
+    ** Report configuration errors together so callers can correct them in one pass.
+    ***************************************************************************/
    @Test
    void aBadConfigIsRejectedWithEveryProblem()
    {

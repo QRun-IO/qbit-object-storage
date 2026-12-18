@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -148,7 +153,7 @@ public class StorageDevServer extends AbstractQQQApplication
       QApplicationJavalinServer server = new QApplicationJavalinServer(new StorageDevServer()).withPort(port).withServeFrontendNext(true)
          .withNextDashboardSecurityHeadersCustomizer(headers -> headers.withSources("img-src", imageSource));
       server.start();
-      System.out.println("STORAGE DEV SERVER READY http://localhost:" + port + "/  (MinIO at " + endpoint + ")");
+      System.getLogger(StorageDevServer.class.getName()).log(System.Logger.Level.INFO, "STORAGE DEV SERVER READY http://localhost:" + port + "/  (MinIO at " + endpoint + ")");
       Thread.currentThread().join();
    }
 
@@ -313,6 +318,6 @@ public class StorageDevServer extends AbstractQQQApplication
          .withValue("clockSkewSeconds", report.getClockSkewSeconds() == null ? null : report.getClockSkewSeconds().intValue())));
       ObjectStorageRuntime.setClock(Clock.systemUTC());
       QContext.setQSession(new QSession());
-      System.out.println("Seeded: " + Db.query(ObjectStorageTables.OBJECT).size() + " objects, " + Db.query(ObjectStorageTables.OPERATION).size() + " operations; " + Map.of("ok", true));
+      System.getLogger(StorageDevServer.class.getName()).log(System.Logger.Level.INFO, "Seeded: " + Db.query(ObjectStorageTables.OBJECT).size() + " objects, " + Db.query(ObjectStorageTables.OPERATION).size() + " operations; " + Map.of("ok", true));
    }
 }

@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -33,8 +38,8 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
+import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.VersioningConfiguration;
 
 
@@ -148,6 +153,18 @@ public final class Targets
 
 
    /*******************************************************************************
+    ** Generate an independent 32-byte hexadecimal key for the disposable Garage server.
+    *******************************************************************************/
+   private static String garageSecret()
+   {
+      byte[] bytes = new byte[32];
+      new java.security.SecureRandom().nextBytes(bytes);
+      return (java.util.HexFormat.of().formatHex(bytes));
+   }
+
+
+
+   /*******************************************************************************
     ** Garage, started once, with a single-node layout, one key and the buckets.
     *******************************************************************************/
    public static synchronized ConformanceTarget garage()
@@ -161,7 +178,7 @@ public final class Targets
             replication_factor = 1
             rpc_bind_addr = "[::]:3901"
             rpc_public_addr = "127.0.0.1:3901"
-            rpc_secret = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec"
+            rpc_secret = "%s"
 
             [s3_api]
             s3_region = "garage"
@@ -171,7 +188,7 @@ public final class Targets
             [admin]
             api_bind_addr = "[::]:3903"
             admin_token = "qqq-test-admin-token"
-            """;
+            """.formatted(garageSecret());
          GenericContainer<?> container = new GenericContainer<>(GARAGE_IMAGE)
             .withCopyToContainer(Transferable.of(toml), "/etc/garage.toml")
             .withExposedPorts(3900, 3903)
@@ -179,7 +196,7 @@ public final class Targets
          container.start();
 
          String accessKey = "GK" + "0123456789abcdef01234567";
-         String secretKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+         String secretKey = garageSecret();
          ConformanceTarget t = new ConformanceTarget();
          t.name = "garage";
          t.providerType = ProviderType.GARAGE;

@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -41,8 +46,8 @@ import com.kingsrook.qbits.objectstorage.api.StorageAlertSink;
 import com.kingsrook.qbits.objectstorage.conformance.ConformanceTarget;
 import com.kingsrook.qbits.objectstorage.conformance.Targets;
 import com.kingsrook.qbits.objectstorage.internal.ConfigSync;
-import com.kingsrook.qbits.objectstorage.internal.DefaultObjectHeaderPolicy;
 import com.kingsrook.qbits.objectstorage.internal.Db;
+import com.kingsrook.qbits.objectstorage.internal.DefaultObjectHeaderPolicy;
 import com.kingsrook.qbits.objectstorage.internal.ObjectStorageRuntime;
 import com.kingsrook.qbits.objectstorage.model.ObjectStorageTables;
 import com.kingsrook.qbits.objectstorage.testsupport.StorageTestSupport;
@@ -194,6 +199,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Rebuild folder totals from the bucket and reconcile drift on a later scan.
+    ***************************************************************************/
    @Test
    void scanBuildsRowsFoldersAndRollupsAndSecondScanRepairsDrift() throws Exception
    {
@@ -256,6 +264,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Populate missing headers from HEAD requests and update policy coverage.
+    ***************************************************************************/
    @Test
    void headBacklogFillsHeadersAndTracksPolicyCoverage() throws Exception
    {
@@ -288,6 +299,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Reflect service writes in the index before the next scan.
+    ***************************************************************************/
    @Test
    void writesThroughTheServiceUpdateTheIndexAtOnce() throws Exception
    {
@@ -321,6 +335,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Retain versioned deletion records until the retention window expires.
+    ***************************************************************************/
    @Test
    void deletedObjectsOfAVersionedBucketStayAsDeletedRowsUntilTheRetentionPasses() throws Exception
    {
@@ -351,6 +368,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Continue interrupted indexing from the persisted cursor.
+    ***************************************************************************/
    @Test
    void aCrashedScanResumesFromItsSavedCursor() throws Exception
    {
@@ -375,6 +395,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Stop excessive removals, preserve the index and raise a stale-data alert.
+    ***************************************************************************/
    @Test
    void theMassRemovalSafetyStopLeavesTheIndexAloneAndRaisesTheStaleAlert() throws Exception
    {
@@ -401,6 +424,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Reject conflicting scans and scans of buckets without indexing.
+    ***************************************************************************/
    @Test
    void aScanOfANonIndexedBucketOrAConcurrentScanIsRefused() throws Exception
    {
@@ -410,6 +436,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Distinguish orphaned and missing keys and protect objects with references.
+    ***************************************************************************/
    @Test
    void theReferenceScanFindsOrphanedAndMissingObjectsAndProtectsReferencedOnes() throws Exception
    {
@@ -473,6 +502,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Propagate a folder reference to every key in its set.
+    ***************************************************************************/
    @Test
    void keyFolderReferencesCoverEveryObjectOfTheSet() throws Exception
    {
@@ -495,6 +527,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Exclude backup buckets from the reference scan.
+    ***************************************************************************/
    @Test
    void backupBucketsAreNeverReferenceScanned() throws Exception
    {
@@ -506,6 +541,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Record daily usage once and alert when consumption approaches the quota.
+    ***************************************************************************/
    @Test
    void usageSnapshotsRecordBytesAndPrefixesOncePerDayAndAlertNearTheQuota() throws Exception
    {
@@ -532,6 +570,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Exercise the nightly scan, header refresh, usage snapshot and trash cleanup.
+    ***************************************************************************/
    @Test
    void theNightlyJobScansHeadsSnapshotsAndPurgesExpiredTrash() throws Exception
    {
@@ -551,6 +592,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Display indexed counts and distinguish empty data from missing values.
+    ***************************************************************************/
    @Test
    void theHomeShowsRealNumbersFromTheIndexAndHonestEmptyStates() throws Exception
    {
@@ -621,6 +665,9 @@ class MinioIndexTest
 
 
 
+   /***************************************************************************
+    ** Extract link targets and decode escaped query separators before comparing them.
+    ***************************************************************************/
    private static java.util.List<String> hrefs(String html)
    {
       java.util.List<String> hrefs = new java.util.ArrayList<>();

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.2.0-RC.2] - Local candidate
+
+System callers can open an exact object version with `StorageBucket.getVersion(key, versionId)`. Close the returned stream after use. A missing or mismatched version fails the read. Use `isBackupBucket()` to check the configured role without importing internal configuration classes.
+
+## [0.2.0-RC.1] - Local candidate
+
+Build with QQQ `4.3.0-RC.1` and QBit parent `3.0.0-RC.1`. Use shared Checkstyle 14 and architecture checks. Package the parent license files alongside the filtered help bundles and version properties.
+
 ## [0.1.0] - Unreleased
 
 ### Added

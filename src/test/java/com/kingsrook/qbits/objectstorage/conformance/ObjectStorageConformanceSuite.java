@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2025 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2025.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -51,8 +56,8 @@ import com.kingsrook.qbits.objectstorage.api.MetadataDirective;
 import com.kingsrook.qbits.objectstorage.api.ObjectHeaders;
 import com.kingsrook.qbits.objectstorage.api.ObjectStorage;
 import com.kingsrook.qbits.objectstorage.api.ObjectStream;
-import com.kingsrook.qbits.objectstorage.api.Page;
 import com.kingsrook.qbits.objectstorage.api.ObjectSummary;
+import com.kingsrook.qbits.objectstorage.api.Page;
 import com.kingsrook.qbits.objectstorage.api.PresignGet;
 import com.kingsrook.qbits.objectstorage.api.PresignPost;
 import com.kingsrook.qbits.objectstorage.api.PresignPut;
@@ -70,10 +75,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.core.sync.RequestBody;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -164,6 +169,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Round-trip empty and nonempty payloads through all four object operations.
+    ***************************************************************************/
    @Test
    void putHeadGetDeleteAcrossSizes() throws Exception
    {
@@ -198,6 +206,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Exercise multipart upload when the stream exceeds one part.
+    ***************************************************************************/
    @Test
    void streamedUploadAboveThePartSizeIsMultipart() throws Exception
    {
@@ -214,6 +225,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Preserve exact keys through provider encoding and decoding.
+    ***************************************************************************/
    @Test
    void awkwardKeysRoundTrip() throws Exception
    {
@@ -235,6 +249,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Verify continuation tokens across a listing of 2,500 objects.
+    ***************************************************************************/
    @Test
    void listPagesOverTwoThousandFiveHundredKeys() throws Exception
    {
@@ -265,6 +282,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Check prefix grouping and the exclusive listing cursor.
+    ***************************************************************************/
    @Test
    void delimiterListingAndStartAfter() throws Exception
    {
@@ -282,6 +302,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Change metadata during both a regular copy and an in-place copy.
+    ***************************************************************************/
    @Test
    void copyAndCopyInPlaceWithReplaceMetadata() throws Exception
    {
@@ -305,6 +328,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Round-trip Cache-Control without dropping unrelated headers.
+    ***************************************************************************/
    @Test
    void updateHeadersKeepsTheRestAndRoundTripsCacheControl() throws Exception
    {
@@ -319,6 +345,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Copy a large object across the multipart threshold.
+    ***************************************************************************/
    @Test
    void multipartCopyOfAnObjectOverTheThreshold() throws Exception
    {
@@ -337,6 +366,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Exercise batch removal and the per-key fallback.
+    ***************************************************************************/
    @Test
    void purgeKeysUsesBatchDeleteWithSingleDeleteFallback() throws Exception
    {
@@ -354,6 +386,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Use signed upload and download URLs without an SDK.
+    ***************************************************************************/
    @Test
    void presignedGetAndPutWorkWithAPlainHttpClient() throws Exception
    {
@@ -372,6 +407,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Bind upload signatures to both the content type and length.
+    ***************************************************************************/
    @Test
    void presignedPutPinsContentTypeAndLength() throws Exception
    {
@@ -388,6 +426,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Reject signed requests after their validity window.
+    ***************************************************************************/
    @Test
    void presignedUrlsExpire() throws Exception
    {
@@ -401,6 +442,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Limit the signed URL lifetime to the bucket policy.
+    ***************************************************************************/
    @Test
    void presignedTtlIsCappedByTheBucketMaximum() throws Exception
    {
@@ -411,6 +455,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Constrain browser form uploads to the permitted size range.
+    ***************************************************************************/
    @Test
    void presignedPostEnforcesTheSizeRange() throws Exception
    {
@@ -445,6 +492,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Check conditional writes against the declared provider capabilities.
+    ***************************************************************************/
    @Test
    void conditionalWriteWhereExpected() throws Exception
    {
@@ -457,6 +507,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Verify the provider accepts both checksum modes.
+    ***************************************************************************/
    @Test
    void bothChecksumModesWork() throws Exception
    {
@@ -487,6 +540,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Compare reported capabilities with expectations and check for leftover objects.
+    ***************************************************************************/
    @Test
    void capabilityProbeMatchesTheExpectedSetAndChangesNothing() throws Exception
    {
@@ -516,6 +572,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Recover a soft-deleted object from the trash bucket.
+    ***************************************************************************/
    @Test
    void softDeleteWithATrashBucketAndRestore() throws Exception
    {
@@ -537,6 +596,33 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Only system jobs can read old bytes, even when the key now holds new data.
+    ***************************************************************************/
+   @Test
+   void systemReadPinsTheRequestedVersion() throws Exception
+   {
+      Assumptions.assumeTrue(target.versionedBucket != null, "the store has no versioning");
+      StorageBucket bucket = ObjectStorage.asSystem("conformance", "version-read").bucket("versioned");
+      String key = prefix + "pinned.txt";
+      String original = bucket.put(PutRequest.of(key, "first".getBytes(StandardCharsets.UTF_8))).getVersionId();
+      bucket.put(PutRequest.of(key, "second".getBytes(StandardCharsets.UTF_8)));
+      try(var input = bucket.getVersion(key, original))
+      {
+         assertThat(input.readAllBytes()).isEqualTo("first".getBytes(StandardCharsets.UTF_8));
+      }
+      assertThatThrownBy(() -> ObjectStorage.bucket("versioned").getVersion(key, original))
+         .isInstanceOfSatisfying(StorageException.class, e -> assertThat(e.getReason()).isEqualTo(StorageException.Reason.ACCESS_DENIED));
+      assertThatThrownBy(() -> bucket.getVersion(key, null)).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> bucket.getVersion(key, " ")).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> bucket.getVersion(key, "null")).isInstanceOf(IllegalArgumentException.class);
+   }
+
+
+
+   /***************************************************************************
+    ** Restore the prior version after a soft delete.
+    ***************************************************************************/
    @Test
    void softDeleteWithVersioningAndRestore() throws Exception
    {
@@ -560,6 +646,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Restrict irreversible deletion to system callers.
+    ***************************************************************************/
    @Test
    void permanentDeleteIsForSystemCallersOnly() throws Exception
    {
@@ -572,6 +661,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Translate missing keys into the expected not-found result.
+    ***************************************************************************/
    @Test
    void missingObjectsAreNotFoundNotCrashes() throws Exception
    {
@@ -582,6 +674,9 @@ public abstract class ObjectStorageConformanceSuite
 
 
 
+   /***************************************************************************
+    ** Audit each write without storing credentials embedded in URLs.
+    ***************************************************************************/
    @Test
    void everyWriteIsLoggedWithoutPresignedSignatures() throws Exception
    {
