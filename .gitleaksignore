@@ -1,0 +1,11 @@
+# Reviewed historical Gitleaks matches. Each entry is limited to one commit, path, rule and line.
+# Recheck against source before changing an entry. Keep new occurrences visible.
+
+# A fake storage client injects a shared sentinel into simulated exceptions for sanitization checks.
+63c441e6cd0a1785199b97b424a0a28d77aac3ff:src/test/java/com/kingsrook/qbits/objectstorage/health/ObjectStorageConnectionChecksTest.java:generic-api-key:78
+
+# Garage Testcontainers writes the RPC value to a single-node fixture. The RPC listener uses loopback and only S3 and admin ports are mapped.
+18ffbf1e75c588a45671a549500f971b36512b11:src/test/java/com/kingsrook/qbits/objectstorage/conformance/Targets.java:generic-api-key:162
+
+# Garage provisions a repeated hexadecimal sequence as an S3 key on the disposable test container.
+18ffbf1e75c588a45671a549500f971b36512b11:src/test/java/com/kingsrook/qbits/objectstorage/conformance/Targets.java:generic-api-key:180
